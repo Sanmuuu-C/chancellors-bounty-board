@@ -19,16 +19,13 @@ def j(raw):
    try: return json.loads(line)
    except Exception: pass
   return {}
-# 1. create sprite (ignore already-exists)
-code,raw=call('POST','/sprites',{'name':NAME,'labels':['hackmas-2026']},ok=(200,201,409,422))
+code,raw=call('POST','/sprites',{'name':NAME},ok=(200,201,409,422))
 print('create',code,raw[:1000])
-# 2. write app.py inside sprite via exec (base64 to avoid quoting issues)
 b64=base64.b64encode(open('app.py','rb').read()).decode()
-cmd=f"mkdir -p ~/app && echo {b64} | base64 -d > ~/app/app.py && python3 -m py_compile ~/app/app.py && echo APP_OK && ls -la ~/app"
+cmd=f"mkdir -p ~/app && echo {b64} | base64 -d > ~/app/app.py && python3 -m py_compile ~/app/app.py && echo APP_OK && pwd && ls -la ~/app"
 code,raw=call('POST',f'/sprites/{NAME}/exec',{'cmd':['bash','-lc',cmd],'timeout_ms':120000})
 print('exec',code,raw[:3000])
-# 3. service on port 8080, public URL
-svc={'cmd':'python3','args':['/home/sprite/app/app.py'],'http_port':8080,'needs':[],'env':{'PORT':'8080'}}
+svc={'cmd':'bash','args':['-lc','exec python3 ~/app/app.py'],'http_port':8080,'needs':[],'env':{'PORT':'8080'}}
 code,raw=call('PUT',f'/sprites/{NAME}/services/web',svc)
 print('service',code,raw[:2000])
 code,raw=call('PUT',f'/sprites/{NAME}',{'url_settings':{'auth':'public'}})
